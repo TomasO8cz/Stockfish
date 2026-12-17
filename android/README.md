@@ -11,4 +11,4 @@ Chess app around the Stockfish in this repository (the engine is unchanged; it t
 - `scripts/build-stockfish-android.sh` – builds the arm64 Stockfish with the NDK (r27c) and installs it as
   `app/src/main/jniLibs/arm64-v8a/libstockfish.so`, which the app runs from its native library dir.
 
-Status: `core` is tested. `app` has not been compiled yet (no Android SDK in the authoring environment).
+Status: `core` and `app` build (`gradle -PwithApp :app:assembleDebug`, needs ANDROID_HOME and the arm64 libstockfish.so from the script). Not yet tested on a physical device.

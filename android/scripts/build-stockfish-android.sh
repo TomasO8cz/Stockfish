@@ -13,4 +13,5 @@ make -j"$(nproc)" ARCH="$ARCH" COMP=ndk build
 OUT="$ROOT/android/app/src/main/jniLibs/arm64-v8a"
 mkdir -p "$OUT"
 cp stockfish "$OUT/libstockfish.so"
+llvm-strip "$OUT/libstockfish.so"
 echo "Installed $OUT/libstockfish.so"

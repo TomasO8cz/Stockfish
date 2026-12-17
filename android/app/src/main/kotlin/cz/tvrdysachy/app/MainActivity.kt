@@ -86,7 +86,7 @@ fun HomeScreen(vm: GameViewModel) {
 }
 
 @Composable
-fun GameScreen(vm: GameViewModel) {
+fun ColumnScope.GameScreen(vm: GameViewModel) {
     var selected by remember { mutableIntStateOf(-1) }
     val board = vm.board
     val finished = vm.status.isNotEmpty()
@@ -161,7 +161,7 @@ private fun clsColor(c: MoveClass) = when (c) {
 }
 
 @Composable
-fun AnalysisScreen(vm: GameViewModel) {
+fun ColumnScope.AnalysisScreen(vm: GameViewModel) {
     val g = vm.shown ?: return
     val ctx = LocalContext.current
     var sel by remember(g.id) { mutableIntStateOf(-1) }
@@ -238,7 +238,7 @@ fun EvalGraph(moves: List<MoveAnalysis>, modifier: Modifier, onPick: (Int) -> Un
 }
 
 @Composable
-fun HistoryScreen(vm: GameViewModel) {
+fun ColumnScope.HistoryScreen(vm: GameViewModel) {
     Text("Historie partií", fontSize = 24.sp, fontWeight = FontWeight.Bold)
     if (vm.history.isEmpty()) Text("Zatím žádná odehraná partie.")
     LazyColumn(Modifier.weight(1f)) {
