@@ -1,0 +1,141 @@
+package cz.tvrdysachy.app
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import cz.tvrdysachy.core.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
+
+enum class Screen { HOME, GAME, ANALYSIS, HISTORY }
+
+class GameViewModel(app: Application) : AndroidViewModel(app) {
+    private val repo = Repository(app)
+    private val enginePath = File(app.applicationInfo.nativeLibraryDir, "libstockfish.so").path
+    private val engineLock = Mutex()
+    private val analysisLock = Mutex()
+    private var playEngine: UciEngine? = null
+
+    var screen by mutableStateOf(Screen.HOME); private set
+    var game by mutableStateOf(ChessGame()); private set
+    private var version by mutableStateOf(0)          // bump to recompose after mutating [game]
+    var userWhite by mutableStateOf(true); private set
+    var strength by mutableStateOf(Preset.CLUB.strength); private set
+    var adaptive by mutableStateOf(false)
+    var rating by mutableStateOf(repo.loadRating()); private set
+    var thinking by mutableStateOf(false); private set
+    var status by mutableStateOf(""); private set
+    var history by mutableStateOf(repo.games()); private set
+    var shown by mutableStateOf<SavedGame?>(null); private set
+    var analysisProgress by mutableStateOf<Pair<Int, Int>?>(null); private set
+    var book = repo.loadBook(); private set
+    var bookSize by mutableStateOf(book.size); private set
+    private var gameId = ""
+    private var startedAt = 0L
+
+    val board: Board get() { version; return game.board }
+    val lastMove: Move? get() { version; return game.moves.lastOrNull() }
+    val userToMove get() = board.whiteToMove == userWhite
+
+    fun go(s: Screen) { screen = s; if (s == Screen.HISTORY) history = repo.games() }
+
+    fun newGame(white: Boolean, s: Strength) {
+        userWhite = white
+        strength = if (adaptive) rating.adaptiveStrength() else s
+        game = ChessGame(); version++
+        gameId = System.currentTimeMillis().toString(); startedAt = System.currentTimeMillis()
+        status = ""; screen = Screen.GAME
+        viewModelScope.launch { withContext(Dispatchers.Default) { engineLock.withLock { engine().newGame() } } }
+        if (!white) engineMove()
+    }
+
+    /** Called by the board UI with a UCI move (promotion defaults to queen). */
+    fun userMove(from: Int, to: Int) {
+        if (thinking || !userToMove || game.result() != "*") return
+        val promo = game.board.legalMoves().firstOrNull { it.from == from && it.to == to && it.promo == Piece.Q }
+        val uci = (promo ?: Move(from, to)).uci
+        if (!game.play(uci)) return
+        version++
+        afterMove()
+    }
+
+    private fun afterMove() {
+        if (game.result() != "*") { finishGame(); return }
+        if (!userToMove) engineMove()
+    }
+
+    private fun engine(): UciEngine = playEngine ?: UciEngine(ProcessEngineIo(listOf(enginePath))).also {
+        it.start(); it.setOption("Hash", 32); it.setOption("Threads", 2); playEngine = it
+    }
+
+    private fun engineMove() {
+        thinking = true
+        val st = strength
+        val snapshot = game.uciMoves; val fen = game.board.fen(); val b = game.board
+        viewModelScope.launch {
+            val uci = withContext(Dispatchers.Default) {
+                val legal = { u: String -> b.parseUci(u) != null }
+                // Full-strength games use the book; weaker levels would play it too perfectly.
+                val fromBook = if (st.limitStrength && st.elo < 2200) null else book.probe(fen, legal = legal)
+                fromBook ?: engineLock.withLock {
+                    val e = engine()
+                    e.applyStrength(st)
+                    val r = e.search(null, snapshot, st.limit())
+                    book.correct(fen, r.best ?: b.legalMoves().first().uci, legal)
+                }
+            }
+            game.play(uci); version++; thinking = false
+            afterMove()
+        }
+    }
+
+    fun resign() {
+        if (game.result() != "*") return
+        finishGame(if (userWhite) "0-1" else "1-0")
+    }
+
+    private fun finishGame(forced: String? = null) {
+        val result = forced ?: game.result()
+        status = when (result) { "1/2-1/2" -> "Remíza"; else -> if ((result == "1-0") == userWhite) "Vyhráli jste" else "Prohráli jste" }
+        val saved = SavedGame(gameId, startedAt, userWhite, strength.elo, game.uciMoves, result)
+        repo.saveGame(saved)
+        saved.userScore()?.let { rating = rating.after(if (strength.limitStrength) strength.elo else Strength.MAX_ELO, it); repo.saveRating(rating) }
+        shown = saved
+        analyze(saved)
+    }
+
+    /** Analyses a game on a second engine instance, stores it and teaches the experience book. */
+    fun analyze(g: SavedGame) {
+        shown = g; screen = Screen.ANALYSIS
+        if (g.analysis != null) return
+        analysisProgress = 0 to g.moves.size + 1
+        viewModelScope.launch {
+            val result = withContext(Dispatchers.Default) {
+                analysisLock.withLock {
+                    UciEngine(ProcessEngineIo(listOf(enginePath))).use { e ->
+                        e.start(); e.setOption("Hash", 32); e.setOption("Threads", 2)
+                        e.applyStrength(Strength.FULL)
+                        GameAnalyzer(e, depth = 14).analyze(g.moves) { d, t -> analysisProgress = d to t }
+                    }
+                }
+            }
+            val done = g.copy(analysis = result)
+            repo.saveGame(done)
+            book.learn(result, engineWhite = !g.userWhite); repo.saveBook(book); bookSize = book.size
+            analysisProgress = null
+            if (shown?.id == g.id) shown = done
+            history = repo.games()
+        }
+    }
+
+    fun exportPgn(g: SavedGame) = GameStore.pgn(g)
+
+    override fun onCleared() { playEngine?.close() }
+}
