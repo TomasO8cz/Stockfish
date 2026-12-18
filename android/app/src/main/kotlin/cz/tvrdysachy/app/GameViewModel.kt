@@ -315,9 +315,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 val fromBook = if (st.limitStrength && st.elo < 2200) null else book.probe(fen, legal = legal)
                 fromBook ?: engineLock.withLock {
                     val e = engine()
-                    e.applyStrength(st)
-                    val r = e.search(null, snapshot, st.limit())
-                    book.correct(fen, r.best ?: b.legalMoves().first().uci, legal)
+                    val best = e.chooseMove(snapshot, st)
+                    // The experience book only corrects moves of strong levels; weak ones should keep their mistakes.
+                    if (st.blunderPct > 0) best ?: b.legalMoves().first().uci
+                    else book.correct(fen, best ?: b.legalMoves().first().uci, legal)
                 }
             }
             if (g != gen || status.isNotEmpty()) { if (g == gen) thinking = false; return@launch }

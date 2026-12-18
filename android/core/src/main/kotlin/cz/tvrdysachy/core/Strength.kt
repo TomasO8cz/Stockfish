@@ -11,11 +11,15 @@ data class Strength(
     val skillLevel: Int,
     val moveTimeMs: Int,
     val depth: Int? = null,
+    /** Below Stockfish's own minimum (UCI_Elo 1320) strength is lowered by shallow search and random weaker moves. */
+    val blunderPct: Int = 0,
 ) {
     fun limit() = SearchLimit(depth = depth, moveTimeMs = moveTimeMs)
 
     companion object {
-        const val MIN_ELO = 1320
+        /** Lowest Elo the engine can limit itself to; weaker levels use [blunderPct]. */
+        const val ENGINE_MIN_ELO = 1320
+        const val MIN_ELO = 600
         const val MAX_ELO = 3190
 
         val FULL = Strength(false, MAX_ELO, 20, 2000)
@@ -24,18 +28,24 @@ data class Strength(
         fun forElo(elo: Int, moveTimeMs: Int = 1000): Strength {
             if (elo > MAX_ELO) return FULL.copy(moveTimeMs = moveTimeMs)
             val e = max(elo, MIN_ELO)
+            if (e < ENGINE_MIN_ELO) {
+                // 1320 -> 15 % random weaker moves, 600 -> 70 %; shallow search at the very bottom.
+                val pct = (15 + (ENGINE_MIN_ELO - e) * 55.0 / (ENGINE_MIN_ELO - MIN_ELO)).toInt()
+                return Strength(true, e, 0, minOf(moveTimeMs, 150), depth = if (e < 900) 1 else 2, blunderPct = pct)
+            }
             // Skill Level is ignored by Stockfish when UCI_LimitStrength is on, but keep it in sync.
-            val skill = ((e - MIN_ELO) * 20.0 / (MAX_ELO - MIN_ELO)).toInt().coerceIn(0, 20)
+            val skill = ((e - ENGINE_MIN_ELO) * 20.0 / (MAX_ELO - ENGINE_MIN_ELO)).toInt().coerceIn(0, 20)
             return Strength(true, e, skill, moveTimeMs)
         }
     }
 }
 
 enum class Preset(val label: String, val strength: Strength) {
-    BEGINNER("Začátečník", Strength.forElo(1350, 300)),
-    CLUB("Klub", Strength.forElo(1700, 500)),
-    ADVANCED("Pokročilý", Strength.forElo(2100, 800)),
-    MASTER("Mistr", Strength.forElo(2500, 1500)),
+    BEGINNER("Začátečník", Strength.forElo(700, 100)),
+    EASY("Lehký", Strength.forElo(1000, 150)),
+    CLUB("Klub", Strength.forElo(1400, 300)),
+    ADVANCED("Pokročilý", Strength.forElo(1800, 600)),
+    MASTER("Mistr", Strength.forElo(2300, 1200)),
     FULL("Plná síla", Strength.FULL),
 }
 

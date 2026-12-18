@@ -60,10 +60,20 @@ class UciEngine(private val io: EngineIo) : AutoCloseable {
     fun isReady() { io.send("isready"); readUntil("readyok") {} }
 
     fun applyStrength(s: Strength) {
-        setOption("UCI_LimitStrength", s.limitStrength)
-        if (s.limitStrength) setOption("UCI_Elo", s.elo)
+        val uciLimited = s.limitStrength && s.elo >= Strength.ENGINE_MIN_ELO
+        setOption("UCI_LimitStrength", uciLimited)
+        if (uciLimited) setOption("UCI_Elo", s.elo)
         setOption("Skill Level", s.skillLevel)
         isReady()
+    }
+
+    /** Picks the engine's move for [moves] at strength [s]; weak levels sometimes play one of the next-best moves. */
+    fun chooseMove(moves: List<String>, s: Strength, rnd: kotlin.random.Random = kotlin.random.Random.Default): String? {
+        applyStrength(s)
+        if (s.blunderPct <= 0) return search(null, moves, s.limit()).best
+        val r = search(null, moves, s.limit(), multiPv = 4)
+        val others = r.lines.drop(1).mapNotNull { it.pv.firstOrNull() }
+        return if (others.isNotEmpty() && rnd.nextInt(100) < s.blunderPct) others.random(rnd) else r.best
     }
 
     /** Search the position [fen] (+ [moves] in UCI notation) and return the best move and final lines. */

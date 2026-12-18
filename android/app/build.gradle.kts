@@ -11,8 +11,8 @@ android {
         applicationId = "cz.tvrdysachy.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.7"
+        versionCode = 9
+        versionName = "0.7.1"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildFeatures { compose = true }

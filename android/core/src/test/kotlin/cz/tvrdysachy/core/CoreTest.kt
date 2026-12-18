@@ -58,7 +58,10 @@ class CoreTest {
         val s = Strength.forElo(1700, 500)
         assertTrue(s.limitStrength); assertEquals(1700, s.elo)
         assertFalse(Strength.forElo(3500).limitStrength)
-        assertEquals(Strength.MIN_ELO, Strength.forElo(800).elo)
+        assertEquals(Strength.MIN_ELO, Strength.forElo(100).elo)
+        val weak = Strength.forElo(700, 100)
+        assertTrue(weak.blunderPct > 40 && weak.depth == 1 && weak.limitStrength)
+        assertTrue(Strength.forElo(1500).blunderPct == 0)
         val io = FakeEngine { Triple(0, "e2e4", listOf("e2e4")) }
         UciEngine(io).apply { start(); applyStrength(s) }
         assertTrue("setoption name UCI_Elo value 1700" in io.sent)
@@ -134,6 +137,11 @@ class CoreTest {
             e.applyStrength(Strength.forElo(1500, 100))
             val r = e.search(null, emptyList(), SearchLimit(moveTimeMs = 100))
             assertNotNull(r.best)
+            // weakest level: always returns a legal move, and over many tries not always the best one
+            val start = Board.start()
+            val picks = (1..30).map { e.chooseMove(emptyList(), Strength.forElo(700, 100))!! }
+            assertTrue(picks.all { start.parseUci(it) != null })
+            assertTrue(picks.toSet().size > 1)
             e.applyStrength(Strength.FULL)
             val a = GameAnalyzer(e, depth = 12).analyze(listOf("f2f3", "e7e5", "g2g4", "d8h4"))
             assertEquals(MoveClass.BLUNDER, a.moves[2].cls)
