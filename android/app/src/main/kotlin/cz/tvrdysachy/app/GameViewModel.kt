@@ -48,6 +48,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var clockJob: Job? = null
 
     // ---- appearance ----
+    var appIcon by mutableStateOf(prefs.getString("icon", "king")!!)    // king | rounded | badge | flat
+    /** Switches the launcher icon by enabling one activity-alias and disabling the others (the launcher may take a moment to refresh). */
+    fun chooseIcon(key: String) {
+        val app = getApplication<Application>()
+        val names = mapOf("king" to "IconKing", "rounded" to "IconRounded", "badge" to "IconBadge", "flat" to "IconFlat")
+        val target = names[key] ?: return
+        val pm = app.packageManager
+        fun comp(n: String) = android.content.ComponentName(app.packageName, "cz.tvrdysachy.app.$n")
+        pm.setComponentEnabledSetting(comp(target), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+        names.values.filter { it != target }.forEach {
+            pm.setComponentEnabledSetting(comp(it), android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED, android.content.pm.PackageManager.DONT_KILL_APP)
+        }
+        appIcon = key; prefs.edit().putString("icon", key).apply()
+    }
     var background by mutableStateOf(prefs.getString("bg", "ice")!!)       // light | dark | ice | custom
     var boardTheme by mutableStateOf(prefs.getString("board", "classic")!!) // classic | ice | green
     var customBgVersion by mutableIntStateOf(0); private set

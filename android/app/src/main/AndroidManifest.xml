@@ -3,13 +3,35 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:label="Tvrdý Šachy"
+        android:icon="@mipmap/ic_king"
         android:extractNativeLibs="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".MainActivity" android:exported="true" />
+
+        <!-- One launcher alias per selectable icon; exactly one is enabled (see GameViewModel.chooseIcon). -->
+        <activity-alias android:name=".IconKing" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_king" android:enabled="true" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias android:name=".IconRounded" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_rounded" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBadge" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_badge" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconFlat" android:targetActivity=".MainActivity" android:icon="@mipmap/ic_flat" android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

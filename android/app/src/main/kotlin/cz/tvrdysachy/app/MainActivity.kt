@@ -11,6 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -124,6 +126,20 @@ fun SettingsScreen(vm: GameViewModel) {
         }
     }
     OutlinedButton({ picker.launch(arrayOf("image/*")) }) { Text("Vybrat vlastní obrázek z galerie") }
+    Spacer(Modifier.height(12.dp))
+    Text("Ikona aplikace", fontWeight = FontWeight.Bold)
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        listOf("king" to ("Král" to R.mipmap.ic_king), "rounded" to ("Zaoblená" to R.mipmap.ic_rounded),
+            "badge" to ("Odznak" to R.mipmap.ic_badge), "flat" to ("Plochá" to R.mipmap.ic_flat)).forEach { (k, v) ->
+            Column(Modifier.clickable { vm.chooseIcon(k) }.padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(v.second), v.first, Modifier.size(64.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
+                    .border(if (vm.appIcon == k) 3.dp else 0.dp, MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)))
+                Text(v.first, fontSize = 12.sp, fontWeight = if (vm.appIcon == k) FontWeight.Bold else FontWeight.Normal)
+            }
+            Spacer(Modifier.width(6.dp))
+        }
+    }
+    Text("Ikona na ploše se změní hned nebo po chvíli podle launcheru. U některých telefonů se aplikace při změně krátce zavře.", fontSize = 12.sp)
     Spacer(Modifier.height(12.dp))
     Text("Šachovnice", fontWeight = FontWeight.Bold)
     Row(Modifier.horizontalScroll(rememberScrollState())) {
