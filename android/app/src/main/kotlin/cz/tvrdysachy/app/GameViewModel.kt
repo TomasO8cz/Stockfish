@@ -23,7 +23,7 @@ data class Hint(val move: Move, val san: String, val eval: String)
 
 data class Friend(val name: String, val host: String)
 
-enum class Screen { HOME, GAME, ANALYSIS, HISTORY, ONLINE }
+enum class Screen { HOME, GAME, ANALYSIS, HISTORY, ONLINE, SETTINGS }
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = Repository(app)
@@ -46,6 +46,24 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var whiteMs by mutableLongStateOf(0L); private set
     var blackMs by mutableLongStateOf(0L); private set
     private var clockJob: Job? = null
+
+    // ---- appearance ----
+    var background by mutableStateOf(prefs.getString("bg", "ice")!!)       // light | dark | ice | custom
+    var boardTheme by mutableStateOf(prefs.getString("board", "classic")!!) // classic | ice | green
+    var customBgVersion by mutableIntStateOf(0); private set
+    val customBgFile: File get() = File(getApplication<Application>().filesDir, "bg_custom.jpg")
+    fun chooseBackground(b: String) { background = b; prefs.edit().putString("bg", b).apply() }
+    fun chooseBoardTheme(t: String) { boardTheme = t; prefs.edit().putString("board", t).apply() }
+    fun importBackground(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    getApplication<Application>().contentResolver.openInputStream(uri)!!.use { i -> customBgFile.outputStream().use { o -> i.copyTo(o) } }
+                }.isSuccess
+            }
+            if (ok) { customBgVersion++; chooseBackground("custom") }
+        }
+    }
 
     // ---- phone-to-phone game (no server): one phone hosts, the other connects by IP over Wi-Fi ----
     var playerName by mutableStateOf(prefs.getString("name", "Hráč")!!)

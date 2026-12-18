@@ -6,7 +6,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import android.graphics.BitmapFactory
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -37,16 +44,28 @@ class MainActivity : ComponentActivity() {
     private val vm: GameViewModel by viewModels()
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { Surface(Modifier.fillMaxSize()) { Root(vm) } } }
+        setContent { Root(vm) }
     }
 }
 
 @Composable
 fun Root(vm: GameViewModel) {
     BackHandler(vm.screen != Screen.HOME) { vm.go(Screen.HOME) }
-    val scrolls = vm.screen == Screen.HOME || vm.screen == Screen.ONLINE
+    val scrolls = vm.screen == Screen.HOME || vm.screen == Screen.ONLINE || vm.screen == Screen.SETTINGS
+    val dark = vm.background != "light"
+    val boardColors = when (vm.boardTheme) {
+        "ice" -> BoardColors(Color(0xFFDCEBF2), Color(0xFF4F86A3))
+        "green" -> BoardColors(Color(0xFFEEEED2), Color(0xFF769656))
+        else -> BoardColors(Color(0xFFF0D9B5), Color(0xFFB58863))
+    }
+    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+    CompositionLocalProvider(LocalBoard provides boardColors) {
+    Box(Modifier.fillMaxSize()) {
+    Background(vm)
+    Surface(Modifier.fillMaxSize(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(12.dp).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
         when (vm.screen) {
+            Screen.SETTINGS -> SettingsScreen(vm)
             Screen.HOME -> HomeScreen(vm)
             Screen.GAME -> GameScreen(vm)
             Screen.ANALYSIS -> AnalysisScreen(vm)
@@ -54,6 +73,79 @@ fun Root(vm: GameViewModel) {
             Screen.ONLINE -> OnlineScreen(vm)
         }
     }
+    }
+    }
+    }
+    }
+}
+
+data class BoardColors(val light: Color, val dark: Color)
+val LocalBoard = compositionLocalOf { BoardColors(Color(0xFFF0D9B5), Color(0xFFB58863)) }
+
+@Composable
+fun Background(vm: GameViewModel) {
+    val full = Modifier.fillMaxSize()
+    when (vm.background) {
+        "ice" -> {
+            Image(painterResource(R.drawable.bg_ice), null, full, contentScale = ContentScale.Crop)
+            Box(full.background(Color(0xAA001622)))
+        }
+        "custom" -> {
+            val bmp = remember(vm.customBgVersion) {
+                runCatching {
+                    val f = vm.customBgFile.path
+                    val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(f, o)
+                    var sample = 1
+                    while (o.outWidth / sample > 1600) sample *= 2
+                    BitmapFactory.decodeFile(f, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+                }.getOrNull()
+            }
+            if (bmp != null) { Image(bmp, null, full, contentScale = ContentScale.Crop); Box(full.background(Color(0xAA000000))) }
+            else Box(full.background(Color(0xFF121212)))
+        }
+        "dark" -> Box(full.background(Color(0xFF121212)))
+        else -> Box(full.background(Color(0xFFFFFBFE)))
+    }
+}
+
+@Composable
+fun SettingsScreen(vm: GameViewModel) {
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.importBackground(it) } }
+    Text("Nastavení", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(vm.playerName, { vm.setName(it) }, label = { Text("Vaše jméno (pro hru s přítelem)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(12.dp))
+    Text("Pozadí", fontWeight = FontWeight.Bold)
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        listOf("light" to "Světlé", "dark" to "Tmavé", "ice" to "Led (návrh)", "custom" to "Vlastní").forEach { (k, label) ->
+            FilterChip(vm.background == k, { if (k != "custom" || vm.customBgFile.exists()) vm.chooseBackground(k) else picker.launch(arrayOf("image/*")) }, { Text(label) })
+            Spacer(Modifier.width(6.dp))
+        }
+    }
+    OutlinedButton({ picker.launch(arrayOf("image/*")) }) { Text("Vybrat vlastní obrázek z galerie") }
+    Spacer(Modifier.height(12.dp))
+    Text("Šachovnice", fontWeight = FontWeight.Bold)
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        listOf("classic" to ("Klasická" to BoardColors(Color(0xFFF0D9B5), Color(0xFFB58863))),
+            "ice" to ("Ledová" to BoardColors(Color(0xFFDCEBF2), Color(0xFF4F86A3))),
+            "green" to ("Zelená" to BoardColors(Color(0xFFEEEED2), Color(0xFF769656)))).forEach { (k, v) ->
+            FilterChip(vm.boardTheme == k, { vm.chooseBoardTheme(k) }, { Text(v.first) },
+                leadingIcon = { Row { Box(Modifier.size(12.dp).background(v.second.light)); Box(Modifier.size(12.dp).background(v.second.dark)) } })
+            Spacer(Modifier.width(6.dp))
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text("Výchozí chování hry", fontWeight = FontWeight.Bold)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(vm.adaptive, { vm.adaptive = it; vm.persistSettings() }); Spacer(Modifier.width(8.dp)); Text("Adaptivní režim")
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(vm.training, { vm.training = it; vm.persistSettings() }); Spacer(Modifier.width(8.dp)); Text("Trénink s nápovědami")
+    }
+    Text("Čas: " + (if (vm.timeMin > 0) "${vm.timeMin} min + ${vm.incSec} s" else "bez limitu") + " (mění se na úvodní obrazovce)", fontSize = 13.sp)
+    Spacer(Modifier.height(12.dp))
+    OutlinedButton({ vm.go(Screen.HOME) }) { Text("Zpět do menu") }
 }
 
 @Composable
@@ -110,6 +202,7 @@ fun HomeScreen(vm: GameViewModel) {
     Spacer(Modifier.height(12.dp))
     Button({ vm.newGame(white, if (custom) Strength.forElo(elo.roundToInt()) else preset.strength) }, Modifier.fillMaxWidth()) { Text("Nová partie") }
     OutlinedButton({ vm.go(Screen.ONLINE) }, Modifier.fillMaxWidth()) { Text("Hra s přítelem (Wi-Fi)") }
+    OutlinedButton({ vm.go(Screen.SETTINGS) }, Modifier.fillMaxWidth()) { Text("Nastavení a vzhled") }
     OutlinedButton({ vm.go(Screen.HISTORY) }, Modifier.fillMaxWidth()) { Text("Historie a rozbory") }
 }
 
@@ -207,10 +300,10 @@ fun ColumnScope.GameScreen(vm: GameViewModel) {
 }
 
 private val GLYPHS = mapOf(1 to "♙", 2 to "♘", 3 to "♗", 4 to "♖", 5 to "♕", 6 to "♔")
-private val LIGHT = Color(0xFFF0D9B5); private val DARK = Color(0xFFB58863)
 
 @Composable
 fun BoardView(board: Board, whiteBottom: Boolean, selected: Int, targets: Set<Int>, last: Move?, modifier: Modifier, arrow: Move? = null, onClick: (Int) -> Unit) {
+    val colors = LocalBoard.current
     Box(modifier) {
         Column(Modifier.fillMaxSize()) {
             for (row in 0..7) Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -218,7 +311,7 @@ fun BoardView(board: Board, whiteBottom: Boolean, selected: Int, targets: Set<In
                     val rank = if (whiteBottom) 7 - row else row
                     val file = if (whiteBottom) col else 7 - col
                     val sq = rank * 8 + file
-                    val base = if ((rank + file) % 2 == 0) DARK else LIGHT
+                    val base = if ((rank + file) % 2 == 0) colors.dark else colors.light
                     val bg = when {
                         sq == selected -> Color(0xFFF6F669)
                         last != null && (sq == last.from || sq == last.to) -> Color(0xFFCDD26A)
