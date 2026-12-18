@@ -9,7 +9,9 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -76,18 +78,32 @@ fun HomeScreen(vm: GameViewModel) {
     if (custom) Slider(elo, { elo = it }, valueRange = Strength.MIN_ELO.toFloat()..Strength.MAX_ELO.toFloat())
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(vm.adaptive, { vm.adaptive = it }); Spacer(Modifier.width(8.dp))
+        Switch(vm.adaptive, { vm.adaptive = it; vm.persistSettings() }); Spacer(Modifier.width(8.dp))
         Text("Adaptivní režim (nezávislý na obtížnosti)")
     }
     Text(if (vm.adaptive) "První partie běží na zvolené obtížnosti, další se soupeř přizpůsobuje vašemu ratingu (nyní ~${vm.rating.rating.roundToInt()})."
         else "Soupeř vždy hraje na zvolené obtížnosti.", fontSize = 12.sp)
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Switch(vm.training, { vm.training = it }); Spacer(Modifier.width(8.dp))
+        Switch(vm.training, { vm.training = it; vm.persistSettings() }); Spacer(Modifier.width(8.dp))
         Text("Trénink s nápovědami")
     }
     Text(if (vm.training) "Máte nápovědu (3 nejlepší tahy) a tah zpět. Trénink nemění váš rating."
         else "Běžná partie bez nápověd.", fontSize = 12.sp)
+    Spacer(Modifier.height(8.dp))
+    Text("Časová kontrola", fontWeight = FontWeight.Bold)
+    val presets = listOf("Bez limitu" to (0 to 0), "3+2" to (3 to 2), "5+3" to (5 to 3), "10+0" to (10 to 0), "15+10" to (15 to 10))
+    Row(Modifier.horizontalScroll(rememberScrollState())) {
+        presets.forEach { (label, v) ->
+            FilterChip(vm.timeMin == v.first && vm.incSec == v.second, { vm.timeMin = v.first; vm.incSec = v.second; vm.persistSettings() }, { Text(label) })
+            Spacer(Modifier.width(6.dp))
+        }
+    }
+    if (vm.timeMin > 0) {
+        Text("Čas: ${vm.timeMin} min na hráče · přídavek ${vm.incSec} s za tah", fontSize = 13.sp)
+        Slider(vm.timeMin.toFloat(), { vm.timeMin = it.roundToInt().coerceAtLeast(1) }, onValueChangeFinished = { vm.persistSettings() }, valueRange = 1f..60f)
+        Slider(vm.incSec.toFloat(), { vm.incSec = it.roundToInt() }, onValueChangeFinished = { vm.persistSettings() }, valueRange = 0f..30f)
+    }
     Spacer(Modifier.height(12.dp))
     Button({ vm.newGame(white, if (custom) Strength.forElo(elo.roundToInt()) else preset.strength) }, Modifier.fillMaxWidth()) { Text("Nová partie") }
     OutlinedButton({ vm.go(Screen.HISTORY) }, Modifier.fillMaxWidth()) { Text("Historie a rozbory") }
@@ -99,7 +115,10 @@ fun ColumnScope.GameScreen(vm: GameViewModel) {
     val board = vm.board
     val finished = vm.status.isNotEmpty()
     val targets = if (selected >= 0) board.legalMoves().filter { it.from == selected }.map { it.to }.toSet() else emptySet()
-    Text("Stockfish ${if (vm.strength.limitStrength) "~${vm.strength.elo}" else "plná síla"}" + if (vm.thinking) " · přemýšlí…" else "")
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Stockfish ${if (vm.strength.limitStrength) "~${vm.strength.elo}" else "plná síla"}" + if (vm.thinking) " · přemýšlí…" else "")
+        if (vm.clockEnabled) ClockText(if (vm.userWhite) vm.blackMs else vm.whiteMs, active = !vm.userToMove && !finished)
+    }
     BoardView(board, vm.userWhite, selected, targets, vm.lastMove, Modifier.fillMaxWidth().aspectRatio(1f), arrow = vm.hints?.firstOrNull()?.move) { sq ->
         if (finished) return@BoardView
         val p = board.at(sq)
@@ -115,6 +134,10 @@ fun ColumnScope.GameScreen(vm: GameViewModel) {
         }
     }
     Spacer(Modifier.height(8.dp))
+    if (vm.clockEnabled) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text("Vy")
+        ClockText(if (vm.userWhite) vm.whiteMs else vm.blackMs, active = vm.userToMove && !finished)
+    }
     if (board.isCheck() && !finished) Text("Šach!", color = Color(0xFFB00020))
     if (finished) Text(vm.status, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     if (vm.trainingGame && !finished) {
@@ -336,4 +359,13 @@ fun HistoryOverview(vm: GameViewModel) {
             }
         }
     } }
+}
+
+@Composable
+fun ClockText(ms: Long, active: Boolean) {
+    val t = (ms.coerceAtLeast(0) + 999) / 1000
+    val low = ms < 20_000
+    Text("%d:%02d".format(t / 60, t % 60), fontSize = 22.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+        color = if (low) Color(0xFFC62828) else Color.Unspecified,
+        modifier = Modifier.background(if (active) Color(0x22000000) else Color.Transparent).padding(horizontal = 8.dp, vertical = 2.dp))
 }

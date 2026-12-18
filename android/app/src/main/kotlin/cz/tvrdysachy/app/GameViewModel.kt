@@ -2,12 +2,17 @@ package cz.tvrdysachy.app
 
 import android.app.Application
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cz.tvrdysachy.core.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -30,8 +35,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private var version by mutableStateOf(0)          // bump to recompose after mutating [game]
     var userWhite by mutableStateOf(true); private set
     var strength by mutableStateOf(Preset.CLUB.strength); private set
-    var adaptive by mutableStateOf(false)
-    var training by mutableStateOf(false)                 // home-screen choice for the next game
+    private val prefs = app.getSharedPreferences("settings", 0)
+    var adaptive by mutableStateOf(prefs.getBoolean("adaptive", false))
+    var training by mutableStateOf(prefs.getBoolean("training", false))   // home-screen choice for the next game
+    var timeMin by mutableIntStateOf(prefs.getInt("timeMin", 0))         // minutes per side, 0 = no clock
+    var incSec by mutableIntStateOf(prefs.getInt("incSec", 0))           // seconds added after each move
+    var clockEnabled by mutableStateOf(false); private set
+    var whiteMs by mutableLongStateOf(0L); private set
+    var blackMs by mutableLongStateOf(0L); private set
+    private var clockJob: Job? = null
+    private var gen = 0
+    fun persistSettings() = prefs.edit().putBoolean("adaptive", adaptive).putBoolean("training", training)
+        .putInt("timeMin", timeMin).putInt("incSec", incSec).apply()
     var trainingGame by mutableStateOf(false); private set // the running game is a practice game
     var hints by mutableStateOf<List<Hint>?>(null); private set
     var hintBusy by mutableStateOf(false); private set
@@ -50,6 +65,30 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     val lastMove: Move? get() { version; return game.moves.lastOrNull() }
     val userToMove get() = board.whiteToMove == userWhite
 
+    private fun startClock() {
+        clockJob?.cancel()
+        if (!clockEnabled) return
+        clockJob = viewModelScope.launch {
+            var last = System.currentTimeMillis()
+            while (isActive && status.isEmpty()) {
+                delay(100)
+                val now = System.currentTimeMillis(); val dt = now - last; last = now
+                if (board.whiteToMove) whiteMs -= dt else blackMs -= dt
+                if (whiteMs <= 0 || blackMs <= 0) {
+                    val whiteFlag = whiteMs <= 0
+                    if (whiteFlag) whiteMs = 0 else blackMs = 0
+                    finishGame(if (whiteFlag) "0-1" else "1-0", " (vypršel čas)")
+                }
+            }
+        }
+    }
+
+    private fun addIncrement(white: Boolean) {
+        if (!clockEnabled) return
+        val d = incSec * 1000L
+        if (white) whiteMs += d else blackMs += d
+    }
+
     fun go(s: Screen) { screen = s; if (s == Screen.HISTORY) history = repo.games() }
 
     fun newGame(white: Boolean, s: Strength) {
@@ -57,8 +96,12 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         strength = if (adaptive && rating.games > 0) rating.adaptiveStrength(s.moveTimeMs) else s
         game = ChessGame(); version++
         trainingGame = training; hints = null
+        gen++
+        clockEnabled = timeMin > 0
+        whiteMs = timeMin * 60_000L; blackMs = whiteMs
         gameId = System.currentTimeMillis().toString(); startedAt = System.currentTimeMillis()
         status = ""; screen = Screen.GAME
+        thinking = false; startClock()
         viewModelScope.launch { withContext(Dispatchers.Default) { engineLock.withLock { engine().newGame() } } }
         if (!white) engineMove()
     }
@@ -70,6 +113,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val uci = (promo ?: Move(from, to)).uci
         if (!game.play(uci)) return
         hints = null
+        addIncrement(userWhite)
         version++
         afterMove()
     }
@@ -112,7 +156,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun engineMove() {
         thinking = true
-        val st = strength
+        val g = gen
+        val remaining = if (userWhite) blackMs else whiteMs
+        val st = if (clockEnabled) strength.copy(moveTimeMs = minOf(strength.moveTimeMs.toLong(), maxOf(100L, remaining / 30)).toInt()) else strength
         val snapshot = game.uciMoves; val fen = game.board.fen(); val b = game.board
         viewModelScope.launch {
             val uci = withContext(Dispatchers.Default) {
@@ -126,7 +172,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                     book.correct(fen, r.best ?: b.legalMoves().first().uci, legal)
                 }
             }
-            game.play(uci); version++; thinking = false
+            if (g != gen || status.isNotEmpty()) { if (g == gen) thinking = false; return@launch }
+            game.play(uci); addIncrement(!userWhite); version++; thinking = false
             afterMove()
         }
     }
@@ -136,9 +183,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         finishGame(if (userWhite) "0-1" else "1-0")
     }
 
-    private fun finishGame(forced: String? = null) {
+    private fun finishGame(forced: String? = null, note: String = "") {
+        clockJob?.cancel()
         val result = forced ?: game.result()
-        status = when (result) { "1/2-1/2" -> "Remíza"; else -> if ((result == "1-0") == userWhite) "Vyhráli jste" else "Prohráli jste" }
+        status = when (result) { "1/2-1/2" -> "Remíza"; else -> if ((result == "1-0") == userWhite) "Vyhráli jste" else "Prohráli jste" } + note
         val saved = SavedGame(gameId, startedAt, userWhite, strength.elo, game.uciMoves, result, training = trainingGame)
         repo.saveGame(saved)
         if (!trainingGame) saved.userScore()?.let { rating = rating.after(if (strength.limitStrength) strength.elo else Strength.MAX_ELO, it); repo.saveRating(rating) }
