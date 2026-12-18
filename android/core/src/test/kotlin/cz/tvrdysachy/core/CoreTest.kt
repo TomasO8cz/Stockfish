@@ -152,4 +152,30 @@ class CoreTest {
         g.undo(10)
         assertEquals(Board.START_FEN, g.board.fen())
     }
+
+    @Test
+    fun peerLinkExchangesMessages() {
+        PeerServer(0).use { server ->
+            var hostSaw: PeerMsg? = null
+            val t = Thread {
+                server.accept().use { l ->
+                    l.send(PeerMsg.Hello("Host")); l.send(PeerMsg.Start(true, 5, 3))
+                    hostSaw = l.receive(); l.send(PeerMsg.Move("e7e5")); l.send(PeerMsg.Resign)
+                }
+            }
+            t.start()
+            PeerLink.connect("127.0.0.1", server.port).use { c ->
+                assertEquals(PeerMsg.Hello("Host"), c.receive())
+                assertEquals(PeerMsg.Start(true, 5, 3), c.receive())
+                c.send(PeerMsg.Move("e2e4"))
+                assertEquals(PeerMsg.Move("e7e5"), c.receive())
+                assertEquals(PeerMsg.Resign, c.receive())
+                assertNull(c.receive())
+            }
+            t.join(2000)
+            assertEquals(PeerMsg.Move("e2e4"), hostSaw)
+        }
+        assertNull(PeerMsg.decode("MOVE"))
+        assertNull(PeerMsg.decode("garbage"))
+    }
 }

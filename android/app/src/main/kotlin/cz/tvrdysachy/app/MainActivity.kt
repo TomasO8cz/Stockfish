@@ -12,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,12 +44,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun Root(vm: GameViewModel) {
     BackHandler(vm.screen != Screen.HOME) { vm.go(Screen.HOME) }
-    Column(Modifier.fillMaxSize().systemBarsPadding().padding(12.dp)) {
+    val scrolls = vm.screen == Screen.HOME || vm.screen == Screen.ONLINE
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(12.dp).then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
         when (vm.screen) {
             Screen.HOME -> HomeScreen(vm)
             Screen.GAME -> GameScreen(vm)
             Screen.ANALYSIS -> AnalysisScreen(vm)
             Screen.HISTORY -> HistoryScreen(vm)
+            Screen.ONLINE -> OnlineScreen(vm)
         }
     }
 }
@@ -106,7 +109,50 @@ fun HomeScreen(vm: GameViewModel) {
     }
     Spacer(Modifier.height(12.dp))
     Button({ vm.newGame(white, if (custom) Strength.forElo(elo.roundToInt()) else preset.strength) }, Modifier.fillMaxWidth()) { Text("Nová partie") }
+    OutlinedButton({ vm.go(Screen.ONLINE) }, Modifier.fillMaxWidth()) { Text("Hra s přítelem (Wi-Fi)") }
     OutlinedButton({ vm.go(Screen.HISTORY) }, Modifier.fillMaxWidth()) { Text("Historie a rozbory") }
+}
+
+@Composable
+fun OnlineScreen(vm: GameViewModel) {
+    var hostColor by remember { mutableStateOf<Boolean?>(null) }
+    var host by remember { mutableStateOf("") }
+    Text("Hra s přítelem", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+    Text("Bez serveru: jeden telefon hostuje, druhý se připojí na jeho IP adresu. Oba musí být ve stejné Wi-Fi, nebo jeden v hotspotu druhého.", fontSize = 12.sp)
+    Spacer(Modifier.height(8.dp))
+    OutlinedTextField(vm.playerName, { vm.setName(it) }, label = { Text("Vaše jméno") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Text("Čas: " + (if (vm.timeMin > 0) "${vm.timeMin} min + ${vm.incSec} s" else "bez limitu") + " (nastavuje hostitel na úvodní obrazovce)", fontSize = 13.sp)
+    Spacer(Modifier.height(12.dp))
+    Text("Hostovat partii", fontWeight = FontWeight.Bold)
+    Row {
+        FilterChip(hostColor == true, { hostColor = true }, { Text("Bílé") }); Spacer(Modifier.width(6.dp))
+        FilterChip(hostColor == false, { hostColor = false }, { Text("Černé") }); Spacer(Modifier.width(6.dp))
+        FilterChip(hostColor == null, { hostColor = null }, { Text("Náhodně") })
+    }
+    if (vm.waiting && vm.hostAddresses.isNotEmpty()) {
+        Text("Čekám na přítele… Řekněte mu adresu:", fontWeight = FontWeight.Bold)
+        vm.hostAddresses.forEach { Text(it, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+        OutlinedButton({ vm.cancelHost() }) { Text("Zrušit čekání") }
+    } else if (!vm.waiting) {
+        Button({ vm.hostGame(hostColor) }) { Text("Hostovat") }
+    }
+    Spacer(Modifier.height(12.dp))
+    Text("Připojit se k příteli", fontWeight = FontWeight.Bold)
+    OutlinedTextField(host, { host = it }, label = { Text("IP adresa přítele, např. 192.168.1.20") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    Button({ vm.joinGame(host) }, enabled = host.isNotBlank() && !vm.waiting) { Text("Připojit") }
+    if (vm.friends.isNotEmpty()) {
+        Spacer(Modifier.height(8.dp))
+        Text("Přátelé (po první partii se uloží automaticky)", fontWeight = FontWeight.Bold)
+        vm.friends.forEach { f ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton({ host = f.host }) { Text("${f.name} · ${f.host}") }
+                TextButton({ vm.removeFriend(f) }) { Text("Smazat") }
+            }
+        }
+    }
+    if (vm.onlineStatus.isNotEmpty()) Text(vm.onlineStatus, color = Color(0xFFB00020))
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton({ vm.go(Screen.HOME) }) { Text("Menu") }
 }
 
 @Composable
@@ -116,7 +162,7 @@ fun ColumnScope.GameScreen(vm: GameViewModel) {
     val finished = vm.status.isNotEmpty()
     val targets = if (selected >= 0) board.legalMoves().filter { it.from == selected }.map { it.to }.toSet() else emptySet()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text("Stockfish ${if (vm.strength.limitStrength) "~${vm.strength.elo}" else "plná síla"}" + if (vm.thinking) " · přemýšlí…" else "")
+        Text(if (vm.peerMode) vm.opponentName else "Stockfish ${if (vm.strength.limitStrength) "~${vm.strength.elo}" else "plná síla"}" + if (vm.thinking) " · přemýšlí…" else "")
         if (vm.clockEnabled) ClockText(if (vm.userWhite) vm.blackMs else vm.whiteMs, active = !vm.userToMove && !finished)
     }
     BoardView(board, vm.userWhite, selected, targets, vm.lastMove, Modifier.fillMaxWidth().aspectRatio(1f), arrow = vm.hints?.firstOrNull()?.move) { sq ->
@@ -326,7 +372,7 @@ fun ColumnScope.HistoryScreen(vm: GameViewModel) {
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { vm.analyze(g) }) {
                 Column(Modifier.padding(12.dp)) {
                     Text(DateFormat.getDateTimeInstance().format(Date(g.startedAt)), fontWeight = FontWeight.Bold)
-                    Text("${if (g.userWhite) "Bílé" else "Černé"} · Stockfish ${g.engineElo} · ${(g.moves.size + 1) / 2} tahů · ${resultText(g)}${if (g.training) " · trénink" else ""}")
+                    Text("${if (g.userWhite) "Bílé" else "Černé"} · ${g.opponent ?: "Stockfish ${g.engineElo}"} · ${(g.moves.size + 1) / 2} tahů · ${resultText(g)}${if (g.training) " · trénink" else ""}")
                     g.analysis?.summary(g.userWhite)?.let { Text("Přesnost ${it.accuracy.roundToInt()} %, ACPL ${it.acpl.roundToInt()}") }
                         ?: Text("Rozbor zatím není (klepnutím spustíte)")
                 }

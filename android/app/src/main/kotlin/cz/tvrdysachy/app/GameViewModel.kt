@@ -21,7 +21,9 @@ import java.io.File
 
 data class Hint(val move: Move, val san: String, val eval: String)
 
-enum class Screen { HOME, GAME, ANALYSIS, HISTORY }
+data class Friend(val name: String, val host: String)
+
+enum class Screen { HOME, GAME, ANALYSIS, HISTORY, ONLINE }
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
     private val repo = Repository(app)
@@ -44,6 +46,117 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var whiteMs by mutableLongStateOf(0L); private set
     var blackMs by mutableLongStateOf(0L); private set
     private var clockJob: Job? = null
+
+    // ---- phone-to-phone game (no server): one phone hosts, the other connects by IP over Wi-Fi ----
+    var playerName by mutableStateOf(prefs.getString("name", "Hráč")!!)
+    var friends by mutableStateOf(loadFriends()); private set
+    var peerMode by mutableStateOf(false); private set
+    var opponentName by mutableStateOf(""); private set
+    var onlineStatus by mutableStateOf(""); private set
+    var hostAddresses by mutableStateOf<List<String>>(emptyList()); private set
+    var waiting by mutableStateOf(false); private set
+    private var peer: PeerLink? = null
+    private var server: PeerServer? = null
+    private var hostCancelled = false
+
+    private fun loadFriends(): List<Friend> = prefs.getString("friends", "").orEmpty().lines()
+        .mapNotNull { l -> l.split("\t").takeIf { it.size == 2 && it[1].isNotBlank() }?.let { Friend(it[0], it[1]) } }
+    private fun storeFriends(f: List<Friend>) { friends = f; prefs.edit().putString("friends", f.joinToString("\n") { "${it.name.replace('\t', ' ').replace('\n', ' ')}\t${it.host}" }).apply() }
+    fun removeFriend(f: Friend) = storeFriends(friends - f)
+    private fun saveFriend(name: String, host: String) {
+        if (name.isBlank() || host.isBlank()) return
+        storeFriends(friends.filter { it.name != name } + Friend(name, host))
+    }
+    fun setName(n: String) { playerName = n; prefs.edit().putString("name", n).apply() }
+
+    private fun closePeerKeepMode() { peer?.close(); peer = null }
+    private fun closePeer() { peer?.close(); peer = null; peerMode = false }
+
+    fun hostGame(color: Boolean?) {
+        if (waiting) return
+        waiting = true; hostCancelled = false; onlineStatus = ""
+        hostAddresses = PeerLink.localAddresses()
+        val me = playerName.ifBlank { "Hráč" }; val tm = timeMin; val inc = incSec
+        viewModelScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                runCatching {
+                    val srv = PeerServer().also { server = it }
+                    val link = try { srv.accept() } finally { srv.close(); server = null }
+                    try {
+                        link.send(PeerMsg.Hello(me))
+                        val hello = link.receive() as? PeerMsg.Hello ?: error("Přítel neodpověděl")
+                        val hostWhite = color ?: kotlin.random.Random.nextBoolean()
+                        link.send(PeerMsg.Start(hostWhite, tm, inc))
+                        Triple(link, hello.name, hostWhite)
+                    } catch (e: Throwable) { link.close(); throw e }
+                }
+            }
+            waiting = false
+            res.onSuccess { (link, name, hostWhite) -> startPeerGame(link, name, hostWhite, tm, inc) }
+                .onFailure { if (!hostCancelled) onlineStatus = "Hostování selhalo: ${it.message}" }
+        }
+    }
+
+    fun cancelHost() { hostCancelled = true; server?.close() }
+
+    fun joinGame(host: String) {
+        if (host.isBlank() || waiting) return
+        waiting = true; onlineStatus = "Připojuji se…"
+        val me = playerName.ifBlank { "Hráč" }
+        viewModelScope.launch {
+            val res = withContext(Dispatchers.IO) {
+                runCatching {
+                    val link = PeerLink.connect(host.trim())
+                    try {
+                        val hello = link.receive() as? PeerMsg.Hello ?: error("Soupeř neodpověděl")
+                        link.send(PeerMsg.Hello(me))
+                        val start = link.receive() as? PeerMsg.Start ?: error("Soupeř nezahájil partii")
+                        Triple(link, hello.name, start)
+                    } catch (e: Throwable) { link.close(); throw e }
+                }
+            }
+            waiting = false
+            res.onSuccess { (link, name, st) -> onlineStatus = ""; startPeerGame(link, name, !st.hostWhite, st.timeMin, st.incSec, host.trim()) }
+                .onFailure { onlineStatus = "Připojení selhalo: ${it.message ?: it.javaClass.simpleName}" }
+        }
+    }
+
+    private fun startPeerGame(link: PeerLink, name: String, userIsWhite: Boolean, tm: Int, inc: Int, address: String = link.remoteHost) {
+        closePeer(); peer = link; peerMode = true; opponentName = name
+        userWhite = userIsWhite
+        strength = Strength(false, 0, 20, 0)
+        game = ChessGame(); version++
+        trainingGame = false; hints = null; gen++
+        clockEnabled = tm > 0; whiteMs = tm * 60_000L; blackMs = whiteMs; peerInc = inc
+        gameId = System.currentTimeMillis().toString(); startedAt = System.currentTimeMillis()
+        status = ""; screen = Screen.GAME; thinking = false
+        startClock()
+        saveFriend(name, address)
+        listenToPeer(link)
+    }
+
+    private var peerInc = 0
+
+    private fun listenToPeer(link: PeerLink) {
+        viewModelScope.launch {
+            while (true) {
+                val m = withContext(Dispatchers.IO) { link.receive() }
+                if (peer !== link) return@launch
+                when (m) {
+                    null -> { if (status.isEmpty()) { status = "Soupeř se odpojil"; clockJob?.cancel() }; return@launch }
+                    is PeerMsg.Move -> if (status.isEmpty() && !userToMove && game.play(m.uci)) { addIncrement(!userWhite); version++; afterMove() }
+                    PeerMsg.Resign -> if (status.isEmpty()) finishGame(if (userWhite) "1-0" else "0-1", " (soupeř se vzdal)")
+                    PeerMsg.Flag -> if (status.isEmpty()) finishGame(if (userWhite) "1-0" else "0-1", " (soupeři vypršel čas)")
+                    else -> {}
+                }
+            }
+        }
+    }
+
+    private fun sendToPeer(m: PeerMsg) {
+        val p = peer ?: return
+        viewModelScope.launch(Dispatchers.IO) { runCatching { p.send(m) } }
+    }
     private var gen = 0
     fun persistSettings() = prefs.edit().putBoolean("adaptive", adaptive).putBoolean("training", training)
         .putInt("timeMin", timeMin).putInt("incSec", incSec).apply()
@@ -77,6 +190,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
                 if (whiteMs <= 0 || blackMs <= 0) {
                     val whiteFlag = whiteMs <= 0
                     if (whiteFlag) whiteMs = 0 else blackMs = 0
+                    if (peerMode && whiteFlag == userWhite) sendToPeer(PeerMsg.Flag)
                     finishGame(if (whiteFlag) "0-1" else "1-0", " (vypršel čas)")
                 }
             }
@@ -85,13 +199,14 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun addIncrement(white: Boolean) {
         if (!clockEnabled) return
-        val d = incSec * 1000L
+        val d = (if (peerMode) peerInc else incSec) * 1000L
         if (white) whiteMs += d else blackMs += d
     }
 
     fun go(s: Screen) { screen = s; if (s == Screen.HISTORY) history = repo.games() }
 
     fun newGame(white: Boolean, s: Strength) {
+        closePeer()
         userWhite = white
         strength = if (adaptive && rating.games > 0) rating.adaptiveStrength(s.moveTimeMs) else s
         game = ChessGame(); version++
@@ -113,6 +228,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val uci = (promo ?: Move(from, to)).uci
         if (!game.play(uci)) return
         hints = null
+        if (peerMode) sendToPeer(PeerMsg.Move(uci))
         addIncrement(userWhite)
         version++
         afterMove()
@@ -147,7 +263,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun afterMove() {
         if (game.result() != "*") { finishGame(); return }
-        if (!userToMove) engineMove()
+        if (!userToMove && !peerMode) engineMove()
     }
 
     private fun engine(): UciEngine = playEngine ?: UciEngine(ProcessEngineIo(listOf(enginePath))).also {
@@ -180,16 +296,18 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resign() {
         if (game.result() != "*") return
+        if (peerMode) sendToPeer(PeerMsg.Resign)
         finishGame(if (userWhite) "0-1" else "1-0")
     }
 
     private fun finishGame(forced: String? = null, note: String = "") {
         clockJob?.cancel()
+        peer?.let { l -> viewModelScope.launch { delay(1500); if (peer === l) closePeerKeepMode() } }
         val result = forced ?: game.result()
         status = when (result) { "1/2-1/2" -> "Remíza"; else -> if ((result == "1-0") == userWhite) "Vyhráli jste" else "Prohráli jste" } + note
-        val saved = SavedGame(gameId, startedAt, userWhite, strength.elo, game.uciMoves, result, training = trainingGame)
+        val saved = SavedGame(gameId, startedAt, userWhite, strength.elo, game.uciMoves, result, opponent = if (peerMode) opponentName else null, training = trainingGame)
         repo.saveGame(saved)
-        if (!trainingGame) saved.userScore()?.let { rating = rating.after(if (strength.limitStrength) strength.elo else Strength.MAX_ELO, it); repo.saveRating(rating) }
+        if (!trainingGame && !peerMode) saved.userScore()?.let { rating = rating.after(if (strength.limitStrength) strength.elo else Strength.MAX_ELO, it); repo.saveRating(rating) }
         shown = saved
         analyze(saved)
     }
@@ -211,7 +329,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
             }
             val done = g.copy(analysis = result)
             repo.saveGame(done)
-            book.learn(result, engineWhite = !g.userWhite); repo.saveBook(book); bookSize = book.size
+            if (g.opponent == null) { book.learn(result, engineWhite = !g.userWhite); repo.saveBook(book); bookSize = book.size }
             analysisProgress = null
             if (shown?.id == g.id) shown = done
             history = repo.games()

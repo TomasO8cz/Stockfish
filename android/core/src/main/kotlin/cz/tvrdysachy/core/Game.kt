@@ -13,6 +13,7 @@ data class SavedGame(
     val moves: List<String>,          // UCI
     val result: String,               // "1-0", "0-1", "1/2-1/2" or "*"
     val analysis: GameAnalysis? = null,
+    val opponent: String? = null,     // name of a human opponent (phone-to-phone game); null = Stockfish
     val training: Boolean = false,    // practice game with hints: does not change the rating
 ) {
     /** Score for the human player: 1, 0.5, 0, or null if unfinished. */
@@ -33,8 +34,8 @@ object GameStore {
         var b = Board.start()
         val sb = StringBuilder()
         sb.append("[Event \"Tvrdý Šachy\"]\n[Result \"${g.result}\"]\n")
-        sb.append("[White \"${if (g.userWhite) "Hráč" else "Stockfish ${g.engineElo}"}\"]\n")
-        sb.append("[Black \"${if (g.userWhite) "Stockfish ${g.engineElo}" else "Hráč"}\"]\n\n")
+        sb.append("[White \"${if (g.userWhite) "Hráč" else g.opponent ?: "Stockfish ${g.engineElo}"}\"]\n")
+        sb.append("[Black \"${if (g.userWhite) g.opponent ?: "Stockfish ${g.engineElo}" else "Hráč"}\"]\n\n")
         g.moves.forEachIndexed { i, u ->
             val m = b.parseUci(u) ?: return@forEachIndexed
             if (i % 2 == 0) sb.append("${i / 2 + 1}. ")
