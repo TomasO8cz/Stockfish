@@ -48,7 +48,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     fun newGame(white: Boolean, s: Strength) {
         userWhite = white
-        strength = if (adaptive) rating.adaptiveStrength() else s
+        strength = if (adaptive && rating.games > 0) rating.adaptiveStrength(s.moveTimeMs) else s
         game = ChessGame(); version++
         gameId = System.currentTimeMillis().toString(); startedAt = System.currentTimeMillis()
         status = ""; screen = Screen.GAME

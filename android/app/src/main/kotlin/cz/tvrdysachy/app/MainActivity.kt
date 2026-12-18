@@ -64,22 +64,23 @@ fun HomeScreen(vm: GameViewModel) {
     Row { FilterChip(white, { white = true }, { Text("Bílé") }); Spacer(Modifier.width(8.dp)); FilterChip(!white, { white = false }, { Text("Černé") }) }
     Spacer(Modifier.height(8.dp))
     Text("Obtížnost", fontWeight = FontWeight.Bold)
+    Preset.entries.forEach { p ->
+        Row(Modifier.fillMaxWidth().clickable { preset = p; custom = false }, verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(!custom && preset == p, { preset = p; custom = false })
+            Text("${p.label}${if (p.strength.limitStrength) " (~${p.strength.elo})" else ""}")
+        }
+    }
+    Row(Modifier.fillMaxWidth().clickable { custom = true }, verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(custom, { custom = true }); Text("Vlastní: Elo ${elo.roundToInt()}")
+    }
+    if (custom) Slider(elo, { elo = it }, valueRange = Strength.MIN_ELO.toFloat()..Strength.MAX_ELO.toFloat())
+    Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(vm.adaptive, { vm.adaptive = it }); Spacer(Modifier.width(8.dp))
-        Text("Adaptivní (podle vašeho ratingu)")
+        Text("Adaptivní režim (nezávislý na obtížnosti)")
     }
-    if (!vm.adaptive) {
-        Preset.entries.forEach { p ->
-            Row(Modifier.fillMaxWidth().clickable { preset = p; custom = false }, verticalAlignment = Alignment.CenterVertically) {
-                RadioButton(!custom && preset == p, { preset = p; custom = false })
-                Text("${p.label}${if (p.strength.limitStrength) " (~${p.strength.elo})" else ""}")
-            }
-        }
-        Row(Modifier.fillMaxWidth().clickable { custom = true }, verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(custom, { custom = true }); Text("Vlastní: Elo ${elo.roundToInt()}")
-        }
-        if (custom) Slider(elo, { elo = it }, valueRange = Strength.MIN_ELO.toFloat()..Strength.MAX_ELO.toFloat())
-    }
+    Text(if (vm.adaptive) "První partie běží na zvolené obtížnosti, další se soupeř přizpůsobuje vašemu ratingu (nyní ~${vm.rating.rating.roundToInt()})."
+        else "Soupeř vždy hraje na zvolené obtížnosti.", fontSize = 12.sp)
     Spacer(Modifier.height(12.dp))
     Button({ vm.newGame(white, if (custom) Strength.forElo(elo.roundToInt()) else preset.strength) }, Modifier.fillMaxWidth()) { Text("Nová partie") }
     OutlinedButton({ vm.go(Screen.HISTORY) }, Modifier.fillMaxWidth()) { Text("Historie a rozbory") }
