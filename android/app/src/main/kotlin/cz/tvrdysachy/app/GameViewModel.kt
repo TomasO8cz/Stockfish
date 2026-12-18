@@ -14,6 +14,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 
+data class Hint(val move: Move, val san: String, val eval: String)
+
 enum class Screen { HOME, GAME, ANALYSIS, HISTORY }
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
@@ -29,6 +31,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var userWhite by mutableStateOf(true); private set
     var strength by mutableStateOf(Preset.CLUB.strength); private set
     var adaptive by mutableStateOf(false)
+    var training by mutableStateOf(false)                 // home-screen choice for the next game
+    var trainingGame by mutableStateOf(false); private set // the running game is a practice game
+    var hints by mutableStateOf<List<Hint>?>(null); private set
+    var hintBusy by mutableStateOf(false); private set
     var rating by mutableStateOf(repo.loadRating()); private set
     var thinking by mutableStateOf(false); private set
     var status by mutableStateOf(""); private set
@@ -50,6 +56,7 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         userWhite = white
         strength = if (adaptive && rating.games > 0) rating.adaptiveStrength(s.moveTimeMs) else s
         game = ChessGame(); version++
+        trainingGame = training; hints = null
         gameId = System.currentTimeMillis().toString(); startedAt = System.currentTimeMillis()
         status = ""; screen = Screen.GAME
         viewModelScope.launch { withContext(Dispatchers.Default) { engineLock.withLock { engine().newGame() } } }
@@ -62,8 +69,36 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         val promo = game.board.legalMoves().firstOrNull { it.from == from && it.to == to && it.promo == Piece.Q }
         val uci = (promo ?: Move(from, to)).uci
         if (!game.play(uci)) return
+        hints = null
         version++
         afterMove()
+    }
+
+    /** Training mode: the three best moves with evaluations (full-strength engine, ~1 s). */
+    fun requestHint() {
+        if (!trainingGame || thinking || hintBusy || !userToMove || game.result() != "*") return
+        hintBusy = true
+        val moves = game.uciMoves; val b = game.board
+        viewModelScope.launch {
+            val lines = withContext(Dispatchers.Default) {
+                engineLock.withLock {
+                    val e = engine()
+                    e.applyStrength(Strength.FULL)
+                    e.search(null, moves, SearchLimit(moveTimeMs = 1000), multiPv = 3).lines
+                }
+            }
+            if (game.moves.size == moves.size) hints = lines.mapNotNull { l ->
+                val m = l.pv.firstOrNull()?.let { b.parseUci(it) } ?: return@mapNotNull null
+                Hint(m, b.san(m), evalText(l.score))
+            }
+            hintBusy = false
+        }
+    }
+
+    /** Training mode: takes back your last move together with the engine's reply. */
+    fun takeBack() {
+        if (!trainingGame || thinking || status.isNotEmpty() || !userToMove || game.moves.size < 2) return
+        game.undo(2); hints = null; version++
     }
 
     private fun afterMove() {
@@ -104,9 +139,9 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     private fun finishGame(forced: String? = null) {
         val result = forced ?: game.result()
         status = when (result) { "1/2-1/2" -> "Remíza"; else -> if ((result == "1-0") == userWhite) "Vyhráli jste" else "Prohráli jste" }
-        val saved = SavedGame(gameId, startedAt, userWhite, strength.elo, game.uciMoves, result)
+        val saved = SavedGame(gameId, startedAt, userWhite, strength.elo, game.uciMoves, result, training = trainingGame)
         repo.saveGame(saved)
-        saved.userScore()?.let { rating = rating.after(if (strength.limitStrength) strength.elo else Strength.MAX_ELO, it); repo.saveRating(rating) }
+        if (!trainingGame) saved.userScore()?.let { rating = rating.after(if (strength.limitStrength) strength.elo else Strength.MAX_ELO, it); repo.saveRating(rating) }
         shown = saved
         analyze(saved)
     }

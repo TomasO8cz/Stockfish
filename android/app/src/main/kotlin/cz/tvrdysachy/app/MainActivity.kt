@@ -81,6 +81,13 @@ fun HomeScreen(vm: GameViewModel) {
     }
     Text(if (vm.adaptive) "První partie běží na zvolené obtížnosti, další se soupeř přizpůsobuje vašemu ratingu (nyní ~${vm.rating.rating.roundToInt()})."
         else "Soupeř vždy hraje na zvolené obtížnosti.", fontSize = 12.sp)
+    Spacer(Modifier.height(8.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Switch(vm.training, { vm.training = it }); Spacer(Modifier.width(8.dp))
+        Text("Trénink s nápovědami")
+    }
+    Text(if (vm.training) "Máte nápovědu (3 nejlepší tahy) a tah zpět. Trénink nemění váš rating."
+        else "Běžná partie bez nápověd.", fontSize = 12.sp)
     Spacer(Modifier.height(12.dp))
     Button({ vm.newGame(white, if (custom) Strength.forElo(elo.roundToInt()) else preset.strength) }, Modifier.fillMaxWidth()) { Text("Nová partie") }
     OutlinedButton({ vm.go(Screen.HISTORY) }, Modifier.fillMaxWidth()) { Text("Historie a rozbory") }
@@ -93,7 +100,7 @@ fun ColumnScope.GameScreen(vm: GameViewModel) {
     val finished = vm.status.isNotEmpty()
     val targets = if (selected >= 0) board.legalMoves().filter { it.from == selected }.map { it.to }.toSet() else emptySet()
     Text("Stockfish ${if (vm.strength.limitStrength) "~${vm.strength.elo}" else "plná síla"}" + if (vm.thinking) " · přemýšlí…" else "")
-    BoardView(board, vm.userWhite, selected, targets, vm.lastMove, Modifier.fillMaxWidth().aspectRatio(1f)) { sq ->
+    BoardView(board, vm.userWhite, selected, targets, vm.lastMove, Modifier.fillMaxWidth().aspectRatio(1f), arrow = vm.hints?.firstOrNull()?.move) { sq ->
         if (finished) return@BoardView
         val p = board.at(sq)
         when {
@@ -106,6 +113,17 @@ fun ColumnScope.GameScreen(vm: GameViewModel) {
     Spacer(Modifier.height(8.dp))
     if (board.isCheck() && !finished) Text("Šach!", color = Color(0xFFB00020))
     if (finished) Text(vm.status, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    if (vm.trainingGame && !finished) {
+        Row {
+            Button({ vm.requestHint() }, enabled = vm.userToMove && !vm.thinking && !vm.hintBusy) { Text(if (vm.hintBusy) "Počítám…" else "Nápověda") }
+            Spacer(Modifier.width(8.dp))
+            OutlinedButton({ vm.takeBack() }, enabled = vm.userToMove && !vm.thinking && vm.game.moves.size >= 2) { Text("Tah zpět") }
+        }
+        vm.hints?.let { hs ->
+            hs.forEachIndexed { i, h -> Text("${i + 1}. ${h.san}  (${h.eval})", fontWeight = if (i == 0) FontWeight.Bold else FontWeight.Normal) }
+            Text("Šipka ukazuje nejlepší tah. Hodnocení je z vašeho pohledu (+ = výhoda).", fontSize = 12.sp)
+        }
+    }
     Text(vm.game.moves.let { ms -> var b = Board.fromFen(vm.game.startFen); ms.mapIndexed { i, m -> val s = b.san(m); b = b.play(m); if (i % 2 == 0) "${i / 2 + 1}. $s" else s }.joinToString(" ") },
         Modifier.weight(1f))
     Row {
@@ -174,25 +192,32 @@ fun ColumnScope.AnalysisScreen(vm: GameViewModel) {
         if (progress != null) LinearProgressIndicator({ progress.first / progress.second.toFloat() }, Modifier.fillMaxWidth())
     } else {
         val me = a.summary(g.userWhite); val opp = a.summary(!g.userWhite)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            SummaryCard("Vy", me); SummaryCard("Stockfish", opp)
-        }
+        SummaryTable(me, opp)
         EvalGraph(a.moves, Modifier.fillMaxWidth().height(80.dp)) { sel = it }
+        val worst = a.moves.filter { it.white == g.userWhite && it.cls >= MoveClass.INACCURACY }.sortedByDescending { it.cpLoss }.take(3)
+        if (worst.isNotEmpty()) {
+            Text("Vaše nejhorší tahy (klepnutím zobrazíte)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row { worst.forEach { w ->
+                AssistChip({ sel = w.ply - 1 }, { Text("${(w.ply + 1) / 2}. ${w.san}${w.cls.symbol}") }); Spacer(Modifier.width(6.dp))
+            } }
+        }
         val m = a.moves.getOrNull(sel)
         if (m != null) {
             val b = Board.fromFen(m.fenBefore)
             val after = b.parseUci(m.uci)?.let { b.play(it) } ?: b
             BoardView(after, g.userWhite, -1, emptySet(), b.parseUci(m.uci), Modifier.fillMaxWidth(0.6f).aspectRatio(1f), arrow = m.bestUci?.let { b.parseUci(it) }.takeIf { m.cls != MoveClass.BEST }) {}
-            Text("${m.ply}. ${m.san}${m.cls.symbol} – ${m.cls.label} (ztráta ${m.cpLoss} cp, přesnost ${m.accuracy.roundToInt()} %)", color = clsColor(m.cls))
+            Text("${(m.ply + 1) / 2}${if (m.white) "." else "..."} ${m.san}${m.cls.symbol} – ${m.cls.label} (ztráta ${"%.1f".format(m.cpLoss / 100.0)} pěšce, přesnost ${m.accuracy.roundToInt()} %)", color = clsColor(m.cls), fontWeight = FontWeight.Bold)
             if (m.cls != MoveClass.BEST && m.bestSan != null) Text("Lepší bylo ${m.bestSan}: ${m.bestLine.joinToString(" ")}")
         }
         LazyColumn(Modifier.weight(1f)) {
             itemsIndexed(a.moves) { i, mv ->
                 Row(Modifier.fillMaxWidth().clickable { sel = i }.background(if (i == sel) Color(0x22000000) else Color.Transparent).padding(vertical = 4.dp)) {
+                    val mine = mv.white == g.userWhite
                     Text(if (mv.white) "${(mv.ply + 1) / 2}." else "", Modifier.width(36.dp))
-                    Text("${mv.san}${mv.cls.symbol}", Modifier.width(90.dp), color = clsColor(mv.cls), fontWeight = FontWeight.Bold)
-                    Text(if (mv.white == g.userWhite) "vy" else "motor", Modifier.width(50.dp))
-                    Text("${mv.accuracy.roundToInt()} %  ${evalText(mv.whiteEvalAfter)}")
+                    Text("${mv.san}${mv.cls.symbol}", Modifier.width(90.dp), color = clsColor(mv.cls), fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal)
+                    Text(if (mine) "vy" else "motor", Modifier.width(50.dp), fontSize = 12.sp)
+                    Text("${mv.accuracy.roundToInt()} %", Modifier.width(54.dp))
+                    Text(evalText(mv.whiteEvalAfter))
                 }
             }
         }
@@ -210,13 +235,40 @@ fun ColumnScope.AnalysisScreen(vm: GameViewModel) {
 fun evalText(cp: Int) = if (kotlin.math.abs(cp) >= Accuracy.MATE_CP - 200) (if (cp > 0) "mat" else "-mat") else "%+.1f".format(cp / 100.0)
 
 @Composable
-fun SummaryCard(title: String, s: SideSummary) {
-    Card { Column(Modifier.padding(12.dp)) {
-        Text(title, fontWeight = FontWeight.Bold)
-        Text("${s.accuracy.roundToInt()} %", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("ACPL ${s.acpl.roundToInt()}")
-        Text("nepřesnosti ${s.inaccuracies} · chyby ${s.mistakes} · hrubé ${s.blunders}", fontSize = 12.sp)
+fun SummaryTable(me: SideSummary, opp: SideSummary) {
+    @Composable fun row(label: String, a: String, b: String, color: Color = Color.Unspecified, bold: Boolean = false) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+            Text(label, Modifier.weight(1.6f), color = color, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+            Text(a, Modifier.weight(1f), fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+            Text(b, Modifier.weight(1f), fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal)
+        }
+    }
+    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+        row("", "Vy", "Stockfish", bold = true)
+        Row(Modifier.fillMaxWidth()) {
+            Text("Přesnost partie", Modifier.weight(1.6f).align(Alignment.CenterVertically))
+            Text("${me.accuracy.roundToInt()} %", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text("${opp.accuracy.roundToInt()} %", Modifier.weight(1f), fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        }
+        row("Průměrná ztráta na tah", "${"%.2f".format(me.acpl / 100.0)} pěšce", "${"%.2f".format(opp.acpl / 100.0)} pěšce")
+        Spacer(Modifier.height(4.dp))
+        row("Nejlepší tahy", "${me.best}", "${opp.best}", clsColor(MoveClass.BEST))
+        row("Dobré tahy", "${me.good}", "${opp.good}", clsColor(MoveClass.GOOD))
+        row("Nepřesnosti", "${me.inaccuracies}", "${opp.inaccuracies}", clsColor(MoveClass.INACCURACY))
+        row("Chyby", "${me.mistakes}", "${opp.mistakes}", clsColor(MoveClass.MISTAKE))
+        row("Hrubé chyby", "${me.blunders}", "${opp.blunders}", clsColor(MoveClass.BLUNDER))
+        Spacer(Modifier.height(6.dp))
+        ClassBar(me)
     } }
+}
+
+/** Share of move classes as one coloured bar. */
+@Composable
+fun ClassBar(s: SideSummary) {
+    val parts = listOf(MoveClass.BEST to s.best, MoveClass.GOOD to s.good, MoveClass.INACCURACY to s.inaccuracies,
+        MoveClass.MISTAKE to s.mistakes, MoveClass.BLUNDER to s.blunders).filter { it.second > 0 }
+    if (parts.isEmpty()) return
+    Row(Modifier.fillMaxWidth().height(10.dp)) { parts.forEach { (c, n) -> Box(Modifier.weight(n.toFloat()).fillMaxHeight().background(clsColor(c))) } }
 }
 
 /** Evaluation over the game (White's view); tap to pick a move. */
@@ -241,13 +293,13 @@ fun EvalGraph(moves: List<MoveAnalysis>, modifier: Modifier, onPick: (Int) -> Un
 @Composable
 fun ColumnScope.HistoryScreen(vm: GameViewModel) {
     Text("Historie partií", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-    if (vm.history.isEmpty()) Text("Zatím žádná odehraná partie.")
+    if (vm.history.isEmpty()) Text("Zatím žádná odehraná partie.") else HistoryOverview(vm)
     LazyColumn(Modifier.weight(1f)) {
         items(vm.history) { g ->
             Card(Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable { vm.analyze(g) }) {
                 Column(Modifier.padding(12.dp)) {
                     Text(DateFormat.getDateTimeInstance().format(Date(g.startedAt)), fontWeight = FontWeight.Bold)
-                    Text("${if (g.userWhite) "Bílé" else "Černé"} · Stockfish ${g.engineElo} · ${g.moves.size} půltahů · ${g.result}")
+                    Text("${if (g.userWhite) "Bílé" else "Černé"} · Stockfish ${g.engineElo} · ${(g.moves.size + 1) / 2} tahů · ${resultText(g)}${if (g.training) " · trénink" else ""}")
                     g.analysis?.summary(g.userWhite)?.let { Text("Přesnost ${it.accuracy.roundToInt()} %, ACPL ${it.acpl.roundToInt()}") }
                         ?: Text("Rozbor zatím není (klepnutím spustíte)")
                 }
@@ -255,4 +307,29 @@ fun ColumnScope.HistoryScreen(vm: GameViewModel) {
         }
     }
     OutlinedButton({ vm.go(Screen.HOME) }) { Text("Menu") }
+}
+
+fun resultText(g: SavedGame) = when (g.userScore()) { 1.0 -> "výhra"; 0.5 -> "remíza"; 0.0 -> "prohra"; else -> "nedohráno" }
+
+@Composable
+fun HistoryOverview(vm: GameViewModel) {
+    val played = vm.history.filter { it.userScore() != null }
+    val rated = played.filter { !it.training }
+    val w = rated.count { it.userScore() == 1.0 }; val d = rated.count { it.userScore() == 0.5 }; val l = rated.count { it.userScore() == 0.0 }
+    // history is newest first; the chart goes oldest to newest
+    val acc = vm.history.reversed().mapNotNull { g -> g.analysis?.summary(g.userWhite)?.accuracy }
+    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+        Text("Celkový přehled", fontWeight = FontWeight.Bold)
+        Text("Rating ${vm.rating.rating.roundToInt()} · partií ${played.size} (z toho trénink ${played.size - rated.size})")
+        Text("Bilance: $w výher · $d remíz · $l proher")
+        if (acc.isNotEmpty()) {
+            Text("Průměrná přesnost ${acc.average().roundToInt()} % · poslední partie ${acc.last().roundToInt()} %")
+            Text("Vývoj přesnosti (nejstarší → nejnovější)", fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth().height(60.dp), verticalAlignment = Alignment.Bottom) {
+                acc.takeLast(20).forEach { a ->
+                    Box(Modifier.weight(1f).padding(horizontal = 1.dp).fillMaxHeight((a / 100.0).toFloat().coerceIn(0.03f, 1f)).background(Color(0xFF1565C0)))
+                }
+            }
+        }
+    } }
 }

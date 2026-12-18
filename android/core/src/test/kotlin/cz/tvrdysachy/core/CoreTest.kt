@@ -141,4 +141,15 @@ class CoreTest {
             assertTrue(abs(a.black.accuracy - 100.0) < 15.0)
         }
     }
+
+    @Test
+    fun undoTakesBackMoves() {
+        val g = ChessGame()
+        g.play("e2e4"); g.play("e7e5"); g.play("g1f3")
+        g.undo(2)
+        assertEquals(listOf("e2e4"), g.uciMoves)
+        assertEquals(Board.start().play(Board.start().parseUci("e2e4")!!).fen(), g.board.fen())
+        g.undo(10)
+        assertEquals(Board.START_FEN, g.board.fen())
+    }
 }

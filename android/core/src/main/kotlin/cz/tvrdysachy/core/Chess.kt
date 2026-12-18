@@ -283,6 +283,11 @@ class ChessGame(val startFen: String = Board.START_FEN) {
         return true
     }
 
+    /** Takes back the last [plies] half-moves (as many as exist). */
+    fun undo(plies: Int) {
+        repeat(minOf(plies, moves.size)) { moves.removeAt(moves.lastIndex); boards.removeAt(boards.lastIndex) }
+    }
+
     fun isThreefold(): Boolean = boards.count { it.key() == board.key() } >= 3
 
     /** "1-0", "0-1", "1/2-1/2" or "*" while the game goes on. */

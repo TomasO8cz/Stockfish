@@ -13,6 +13,7 @@ data class SavedGame(
     val moves: List<String>,          // UCI
     val result: String,               // "1-0", "0-1", "1/2-1/2" or "*"
     val analysis: GameAnalysis? = null,
+    val training: Boolean = false,    // practice game with hints: does not change the rating
 ) {
     /** Score for the human player: 1, 0.5, 0, or null if unfinished. */
     fun userScore(): Double? = when (result) {
