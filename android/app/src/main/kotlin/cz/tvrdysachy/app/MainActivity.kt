@@ -103,7 +103,11 @@ fun ColumnScope.GameScreen(vm: GameViewModel) {
     BoardView(board, vm.userWhite, selected, targets, vm.lastMove, Modifier.fillMaxWidth().aspectRatio(1f), arrow = vm.hints?.firstOrNull()?.move) { sq ->
         if (finished) return@BoardView
         val p = board.at(sq)
+        // Castling can also be done by tapping your own rook while the king is selected.
+        val castleTo = if (selected >= 0 && p != 0 && (p > 0) == vm.userWhite && kotlin.math.abs(p) == Piece.R && kotlin.math.abs(board.at(selected)) == Piece.K && sq / 8 == selected / 8)
+            (if (sq % 8 > selected % 8) selected + 2 else selected - 2).takeIf { it in targets } else null
         when {
+            castleTo != null -> { vm.userMove(selected, castleTo); selected = -1 }
             selected == sq -> selected = -1
             p != 0 && (p > 0) == vm.userWhite && vm.userToMove -> selected = sq
             selected >= 0 && sq in targets -> { vm.userMove(selected, sq); selected = -1 }

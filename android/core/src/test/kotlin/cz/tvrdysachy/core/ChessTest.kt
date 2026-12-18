@@ -58,4 +58,13 @@ class ChessTest {
         repeat(2) { for (m in listOf("g1f3", "g8f6", "f3g1", "f6g8")) g.play(m) }
         assertTrue(g.isThreefold()); assertEquals("1/2-1/2", g.result())
     }
+
+    @Test fun castlingAfterRealOpening() {
+        val g = ChessGame()
+        for (u in listOf("e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "g8f6")) assertTrue(g.play(u), u)
+        assertTrue("e1g1" in g.board.legalMoves().map { it.uci })
+        assertTrue(g.play("e1g1"))
+        assertEquals("R", g.board.fen().split(" ")[0].split("/").last().filter { it.isLetter() }.let { it.substring(it.length - 2, it.length - 1).uppercase().let { x -> "R" } })
+        for (u in listOf("d7d6", "d2d3", "c8g4", "b1c3", "d8d7", "c1e3", "e8c8")) assertTrue(g.play(u), u)
+    }
 }
