@@ -1,0 +1,785 @@
+{
+  "builtTestProducts" : [
+    {
+      "binaryPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.xctest",
+      "packagePath" : "/home/user/Stockfish/ios/Core",
+      "productName" : "TvrdyCorePackageTests"
+    }
+  ],
+  "copyCommands" : {
+
+  },
+  "explicitTargetDependencyImportCheckingMode" : {
+    "none" : {
+
+    }
+  },
+  "generatedSourceTargetSet" : [
+    "TvrdyCorePackageDiscoveredTests"
+  ],
+  "pluginDescriptions" : [
+
+  ],
+  "swiftCommands" : {
+    "C.TvrdyCore-x86_64-unknown-linux-gnu-debug.module" : {
+      "executable" : "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "fileList" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/sources",
+      "importPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Accuracy.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Analysis.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Book.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Chess.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/GameStore.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Strength.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Uci.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/swift-version--4F16AFAD9C3B07C5.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "TvrdyCore",
+      "moduleOutputPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCore.swiftmodule",
+      "objects" : [
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Accuracy.swift.o",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Analysis.swift.o",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Book.swift.o",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Chess.swift.o",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/GameStore.swift.o",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Strength.swift.o",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Uci.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "x86_64-unknown-linux-gnu",
+        "-enable-batch-mode",
+        "-index-store-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-j4",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-module-cache-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-swift-version",
+        "5",
+        "-g",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "core",
+        "-Xcc",
+        "-fno-omit-frame-pointer"
+      ],
+      "outputFileMapPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Accuracy.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Analysis.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Book.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Chess.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/GameStore.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Strength.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Uci.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCore.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Accuracy.swift",
+        "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Analysis.swift",
+        "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Book.swift",
+        "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Chess.swift",
+        "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/GameStore.swift",
+        "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Strength.swift",
+        "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Uci.swift"
+      ],
+      "tempsPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build",
+      "wholeModuleOptimization" : false
+    },
+    "C.TvrdyCorePackageDiscoveredTests-x86_64-unknown-linux-gnu-debug.module" : {
+      "executable" : "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "fileList" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/sources",
+      "importPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/TvrdyCoreTests.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/all-discovered-tests.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/swift-version--4F16AFAD9C3B07C5.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCoreTests.swiftmodule"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "TvrdyCorePackageDiscoveredTests",
+      "moduleOutputPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCorePackageDiscoveredTests.swiftmodule",
+      "objects" : [
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/TvrdyCoreTests.swift.o",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/all-discovered-tests.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "x86_64-unknown-linux-gnu",
+        "-enable-batch-mode",
+        "-index-store-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-Xfrontend",
+        "-enable-cross-import-overlays",
+        "-j4",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-module-cache-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-g",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "core",
+        "-Xcc",
+        "-fno-omit-frame-pointer"
+      ],
+      "outputFileMapPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/TvrdyCoreTests.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/all-discovered-tests.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCorePackageDiscoveredTests.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/TvrdyCoreTests.swift",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/all-discovered-tests.swift"
+      ],
+      "tempsPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build",
+      "wholeModuleOptimization" : false
+    },
+    "C.TvrdyCorePackageTests-x86_64-unknown-linux-gnu-debug.module" : {
+      "executable" : "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "fileList" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/sources",
+      "importPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.derived/runner.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/swift-version--4F16AFAD9C3B07C5.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCoreTests.swiftmodule"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCorePackageDiscoveredTests.swiftmodule"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "TvrdyCorePackageTests",
+      "moduleOutputPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCorePackageTests.swiftmodule",
+      "objects" : [
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/runner.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "x86_64-unknown-linux-gnu",
+        "-enable-batch-mode",
+        "-index-store-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-Xfrontend",
+        "-enable-cross-import-overlays",
+        "-j4",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-module-cache-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-g",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "core",
+        "-Xcc",
+        "-fno-omit-frame-pointer"
+      ],
+      "outputFileMapPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/runner.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCorePackageTests.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.derived/runner.swift"
+      ],
+      "tempsPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build",
+      "wholeModuleOptimization" : false
+    },
+    "C.TvrdyCoreTests-x86_64-unknown-linux-gnu-debug.module" : {
+      "executable" : "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "fileList" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/sources",
+      "importPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Tests/TvrdyCoreTests/CoreTests.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/swift-version--4F16AFAD9C3B07C5.txt"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCore.swiftmodule"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/sources"
+        }
+      ],
+      "isLibrary" : true,
+      "moduleName" : "TvrdyCoreTests",
+      "moduleOutputPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCoreTests.swiftmodule",
+      "objects" : [
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/CoreTests.swift.o"
+      ],
+      "otherArguments" : [
+        "-target",
+        "x86_64-unknown-linux-gnu",
+        "-enable-batch-mode",
+        "-index-store-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+        "-Onone",
+        "-enable-testing",
+        "-Xfrontend",
+        "-enable-cross-import-overlays",
+        "-j4",
+        "-DSWIFT_PACKAGE",
+        "-DDEBUG",
+        "-module-cache-path",
+        "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+        "-parseable-output",
+        "-parse-as-library",
+        "-swift-version",
+        "5",
+        "-g",
+        "-Xcc",
+        "-fPIC",
+        "-Xcc",
+        "-g",
+        "-package-name",
+        "core",
+        "-Xcc",
+        "-fno-omit-frame-pointer"
+      ],
+      "outputFileMapPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/output-file-map.json",
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/CoreTests.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCoreTests.swiftmodule"
+        }
+      ],
+      "prepareForIndexing" : false,
+      "sources" : [
+        "/home/user/Stockfish/ios/Core/Tests/TvrdyCoreTests/CoreTests.swift"
+      ],
+      "tempsPath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build",
+      "wholeModuleOptimization" : false
+    }
+  },
+  "swiftFrontendCommands" : {
+
+  },
+  "swiftTargetScanArgs" : {
+    "TvrdyCore" : [
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "-module-name",
+      "TvrdyCore",
+      "-package-name",
+      "core",
+      "-incremental",
+      "-c",
+      "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Accuracy.swift",
+      "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Analysis.swift",
+      "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Book.swift",
+      "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Chess.swift",
+      "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/GameStore.swift",
+      "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Strength.swift",
+      "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Uci.swift",
+      "-I",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "-target",
+      "x86_64-unknown-linux-gnu",
+      "-enable-batch-mode",
+      "-index-store-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-j4",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-module-cache-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-g",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "core",
+      "-Xcc",
+      "-fno-omit-frame-pointer",
+      "-driver-use-frontend-path",
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc"
+    ],
+    "TvrdyCorePackageDiscoveredTests" : [
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "-module-name",
+      "TvrdyCorePackageDiscoveredTests",
+      "-package-name",
+      "core",
+      "-incremental",
+      "-c",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/TvrdyCoreTests.swift",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/all-discovered-tests.swift",
+      "-I",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "-target",
+      "x86_64-unknown-linux-gnu",
+      "-enable-batch-mode",
+      "-index-store-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-Xfrontend",
+      "-enable-cross-import-overlays",
+      "-j4",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-module-cache-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-g",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "core",
+      "-Xcc",
+      "-fno-omit-frame-pointer",
+      "-driver-use-frontend-path",
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc"
+    ],
+    "TvrdyCorePackageTests" : [
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "-module-name",
+      "TvrdyCorePackageTests",
+      "-package-name",
+      "core",
+      "-incremental",
+      "-c",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.derived/runner.swift",
+      "-I",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "-target",
+      "x86_64-unknown-linux-gnu",
+      "-enable-batch-mode",
+      "-index-store-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-Xfrontend",
+      "-enable-cross-import-overlays",
+      "-j4",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-module-cache-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-g",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "core",
+      "-Xcc",
+      "-fno-omit-frame-pointer",
+      "-driver-use-frontend-path",
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc"
+    ],
+    "TvrdyCoreTests" : [
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc",
+      "-module-name",
+      "TvrdyCoreTests",
+      "-package-name",
+      "core",
+      "-incremental",
+      "-c",
+      "/home/user/Stockfish/ios/Core/Tests/TvrdyCoreTests/CoreTests.swift",
+      "-I",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules",
+      "-target",
+      "x86_64-unknown-linux-gnu",
+      "-enable-batch-mode",
+      "-index-store-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/index/store",
+      "-Onone",
+      "-enable-testing",
+      "-Xfrontend",
+      "-enable-cross-import-overlays",
+      "-j4",
+      "-DSWIFT_PACKAGE",
+      "-DDEBUG",
+      "-module-cache-path",
+      "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/ModuleCache",
+      "-parseable-output",
+      "-parse-as-library",
+      "-swift-version",
+      "5",
+      "-g",
+      "-Xcc",
+      "-fPIC",
+      "-Xcc",
+      "-g",
+      "-package-name",
+      "core",
+      "-Xcc",
+      "-fno-omit-frame-pointer",
+      "-driver-use-frontend-path",
+      "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc"
+    ]
+  },
+  "targetDependencyMap" : {
+    "TvrdyCore" : [
+
+    ],
+    "TvrdyCorePackageDiscoveredTests" : [
+      "TvrdyCoreTests",
+      "TvrdyCore"
+    ],
+    "TvrdyCorePackageTests" : [
+      "TvrdyCorePackageDiscoveredTests",
+      "TvrdyCoreTests",
+      "TvrdyCore"
+    ],
+    "TvrdyCoreTests" : [
+      "TvrdyCore"
+    ]
+  },
+  "testDiscoveryCommands" : {
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/all-discovered-tests.swift" : {
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/CoreTests.swift.o"
+        }
+      ],
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/TvrdyCoreTests.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/all-discovered-tests.swift"
+        }
+      ]
+    }
+  },
+  "testEntryPointCommands" : {
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.derived/runner.swift" : {
+      "inputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/Modules/TvrdyCorePackageDiscoveredTests.swiftmodule"
+        }
+      ],
+      "outputs" : [
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.derived/runner.swift"
+        }
+      ]
+    }
+  },
+  "traitConfiguration" : {
+    "enableAllTraits" : false
+  },
+  "writeCommands" : {
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Accuracy.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Analysis.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Book.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Chess.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/GameStore.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Strength.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Sources/TvrdyCore/Uci.swift"
+        }
+      ],
+      "outputFilePath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/sources"
+    },
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/TvrdyCoreTests.swift"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.derived/all-discovered-tests.swift"
+        }
+      ],
+      "outputFilePath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/sources"
+    },
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.derived/runner.swift"
+        }
+      ],
+      "outputFilePath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/sources"
+    },
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.product/Objects.LinkFileList" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<link-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Accuracy.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Analysis.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Book.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Chess.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/GameStore.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Strength.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/TvrdyCore.swiftmodule.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCore.build/Uci.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/TvrdyCorePackageDiscoveredTests.swiftmodule.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/TvrdyCoreTests.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageDiscoveredTests.build/all-discovered-tests.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/TvrdyCorePackageTests.swiftmodule.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.build/runner.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/CoreTests.swift.o"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/TvrdyCoreTests.swiftmodule.o"
+        }
+      ],
+      "outputFilePath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCorePackageTests.product/Objects.LinkFileList"
+    },
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/sources" : {
+      "alwaysOutOfDate" : false,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<sources-file-list>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/home/user/Stockfish/ios/Core/Tests/TvrdyCoreTests/CoreTests.swift"
+        }
+      ],
+      "outputFilePath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/TvrdyCoreTests.build/sources"
+    },
+    "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/swift-version--4F16AFAD9C3B07C5.txt" : {
+      "alwaysOutOfDate" : true,
+      "inputs" : [
+        {
+          "kind" : "virtual",
+          "name" : "<swift-get-version>"
+        },
+        {
+          "kind" : "file",
+          "name" : "/opt/swift-dl/swift-6.1.2-RELEASE-ubuntu24.04/usr/bin/swiftc"
+        }
+      ],
+      "outputFilePath" : "/home/user/Stockfish/ios/Core/.build/x86_64-unknown-linux-gnu/debug/swift-version--4F16AFAD9C3B07C5.txt"
+    }
+  }
+}

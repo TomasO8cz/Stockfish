@@ -1,0 +1,56 @@
+name: iOS build
+
+on:
+  push:
+    branches: ["claude/project-thread-uo4f4l"]
+    paths: ["ios/**", "src/**", ".github/workflows/ios.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i ios
+      - name: Test the Swift core
+        working-directory: ios/Core
+        run: swift test
+      - name: Download the NNUE network
+        working-directory: src
+        run: make net
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        working-directory: ios/App
+        run: xcodegen generate
+      - name: Build (unsigned, for device)
+        working-directory: ios/App
+        run: |
+          xcodebuild -project TvrdySachy.xcodeproj -scheme TvrdySachy -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee build.log | tail -n 60
+          test -d build/Build/Products/Release-iphoneos/TvrdySachy.app
+      - name: Package the unsigned IPA
+        working-directory: ios/App
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/TvrdySachy.app Payload/
+          zip -qr TvrdySachy-unsigned.ipa Payload
+          ls -lh TvrdySachy-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TvrdySachy-ipa
+          path: ios/App/TvrdySachy-unsigned.ipa
+      - name: Upload the build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ios/App/build.log
