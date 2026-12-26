@@ -167,9 +167,9 @@ fun SettingsScreen(vm: GameViewModel) {
 @Composable
 fun HomeScreen(vm: GameViewModel) {
     var white by remember { mutableStateOf(true) }
-    var preset by remember { mutableStateOf(Preset.CLUB) }
-    var custom by remember { mutableStateOf(false) }
-    var elo by remember { mutableFloatStateOf(1700f) }
+    val custom = vm.difficulty == "CUSTOM"
+    val preset = Preset.entries.firstOrNull { it.name == vm.difficulty } ?: Preset.BEGINNER
+    val elo = vm.customElo.toFloat()
     Text("Tvrdý Šachy", fontSize = 28.sp, fontWeight = FontWeight.Bold)
     Text("Váš odhadovaný rating: ${vm.rating.rating.roundToInt()} (${vm.rating.games} partií) · kniha zkušeností: ${vm.bookSize} pozic")
     Spacer(Modifier.height(12.dp))
@@ -178,15 +178,15 @@ fun HomeScreen(vm: GameViewModel) {
     Spacer(Modifier.height(8.dp))
     Text("Obtížnost", fontWeight = FontWeight.Bold)
     Preset.entries.forEach { p ->
-        Row(Modifier.fillMaxWidth().clickable { preset = p; custom = false }, verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(!custom && preset == p, { preset = p; custom = false })
+        Row(Modifier.fillMaxWidth().clickable { vm.difficulty = p.name; vm.persistSettings() }, verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(!custom && preset == p, { vm.difficulty = p.name; vm.persistSettings() })
             Text("${p.label}${if (p.strength.limitStrength) " (~${p.strength.elo})" else ""}")
         }
     }
-    Row(Modifier.fillMaxWidth().clickable { custom = true }, verticalAlignment = Alignment.CenterVertically) {
-        RadioButton(custom, { custom = true }); Text("Vlastní: Elo ${elo.roundToInt()}")
+    Row(Modifier.fillMaxWidth().clickable { vm.difficulty = "CUSTOM"; vm.persistSettings() }, verticalAlignment = Alignment.CenterVertically) {
+        RadioButton(custom, { vm.difficulty = "CUSTOM"; vm.persistSettings() }); Text("Vlastní: Elo ${elo.roundToInt()}")
     }
-    if (custom) Slider(elo, { elo = it }, valueRange = Strength.MIN_ELO.toFloat()..Strength.MAX_ELO.toFloat())
+    if (custom) Slider(elo, { vm.customElo = it.roundToInt() }, onValueChangeFinished = { vm.persistSettings() }, valueRange = Strength.MIN_ELO.toFloat()..Strength.MAX_ELO.toFloat())
     Spacer(Modifier.height(8.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Switch(vm.adaptive, { vm.adaptive = it; vm.persistSettings() }); Spacer(Modifier.width(8.dp))

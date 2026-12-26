@@ -69,6 +69,11 @@ class UciEngine(private val io: EngineIo) : AutoCloseable {
 
     /** Picks the engine's move for [moves] at strength [s]; weak levels sometimes play one of the next-best moves. */
     fun chooseMove(moves: List<String>, s: Strength, rnd: kotlin.random.Random = kotlin.random.Random.Default): String? {
+        if (s.randomPct > 0 && rnd.nextInt(100) < s.randomPct) {
+            val g = ChessGame()
+            moves.forEach { g.play(it) }
+            g.board.legalMoves().randomOrNull(rnd)?.let { return it.uci }
+        }
         applyStrength(s)
         if (s.blunderPct <= 0) return search(null, moves, s.limit()).best
         val r = search(null, moves, s.limit(), multiPv = 4)

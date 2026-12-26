@@ -36,10 +36,13 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     var game by mutableStateOf(ChessGame()); private set
     private var version by mutableStateOf(0)          // bump to recompose after mutating [game]
     var userWhite by mutableStateOf(true); private set
-    var strength by mutableStateOf(Preset.CLUB.strength); private set
+    var strength by mutableStateOf(Preset.BEGINNER.strength); private set
     private val prefs = app.getSharedPreferences("settings", 0)
     var adaptive by mutableStateOf(prefs.getBoolean("adaptive", false))
     var training by mutableStateOf(prefs.getBoolean("training", false))   // home-screen choice for the next game
+    /** Chosen difficulty: a [Preset] name or "CUSTOM". New installs and updates from versions that did not save it start at the weakest level. */
+    var difficulty by mutableStateOf(prefs.getString("difficulty", null)?.takeIf { it == "CUSTOM" || Preset.entries.any { p -> p.name == it } } ?: Preset.BEGINNER.name)
+    var customElo by mutableIntStateOf(prefs.getInt("customElo", 1000))
     var timeMin by mutableIntStateOf(prefs.getInt("timeMin", 0))         // minutes per side, 0 = no clock
     var incSec by mutableIntStateOf(prefs.getInt("incSec", 0))           // seconds added after each move
     var clockEnabled by mutableStateOf(false); private set
@@ -191,7 +194,8 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
     private var gen = 0
     fun persistSettings() = prefs.edit().putBoolean("adaptive", adaptive).putBoolean("training", training)
-        .putInt("timeMin", timeMin).putInt("incSec", incSec).apply()
+        .putInt("timeMin", timeMin).putInt("incSec", incSec)
+        .putString("difficulty", difficulty).putInt("customElo", customElo).apply()
     var trainingGame by mutableStateOf(false); private set // the running game is a practice game
     var hints by mutableStateOf<List<Hint>?>(null); private set
     var hintBusy by mutableStateOf(false); private set
